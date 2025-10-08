@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Control de Asistencia</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 20px 20px 0 0;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 15px;
+            background: transparent;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .company-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .info-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+        
+        .info-box p {
+            font-size: 14px;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .scanner-container {
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 20px 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 20px auto;
+            border: 3px solid #667eea;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            min-height: 400px;
+        }
+        
+        #video {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        #canvas {
+            display: none;
+        }
+        
+        .qr-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 250px;
+            border: 3px solid #00ff00;
+            border-radius: 20px;
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { border-color: #00ff00; }
+            50% { border-color: #667eea; }
+        }
+        
+        .qr-corner {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 4px solid #00ff00;
+        }
+        
+        .qr-corner.top-left {
+            top: -4px;
+            left: -4px;
+            border-right: none;
+            border-bottom: none;
+        }
+        
+        .qr-corner.top-right {
+            top: -4px;
+            right: -4px;
+            border-left: none;
+            border-bottom: none;
+        }
+        
+        .qr-corner.bottom-left {
+            bottom: -4px;
+            left: -4px;
+            border-right: none;
+            border-top: none;
+        }
+        
+        .qr-corner.bottom-right {
+            bottom: -4px;
+            right: -4px;
+            border-left: none;
+            border-top: none;
+        }
+        
+        .instruction {
+            text-align: center;
+            padding: 20px;
+            font-size: 16px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        .device-info {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin-top: 10px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .btn-camera {
+            display: block;
+            margin: 20px auto;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .btn-camera:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn-camera:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-camera.hidden {
+            display: none;
+        }
+        
+        .btn-switch {
+            display: none;
+            margin: 10px auto;
+            padding: 10px 20px;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .btn-switch.visible {
+            display: block;
+        }
+        
+        .camera-status {
+            text-align: center;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+        
+        .camera-active {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .camera-inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .resultado {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .exito {
+            background-color: #d4edda;
+            color: #155724;
+            border: 3px solid #28a745;
+        }
+        
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 3px solid #dc3545;
+        }
+        
+        .procesando {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 3px solid #ffc107;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 250px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff00, transparent);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 25%; }
+            50% { top: 75%; }
+            100% { top: 25%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <svg width="80" height="80" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="100" height="100" rx="20" fill="#667eea"/>
+                    <path d="M30 70V30L50 40L70 30V70L50 60L30 70Z" fill="white"/>
+                </svg>
+            </div>
+            
+            <div class="company-name">SAGAMI YOHSEN</div>
+            <div class="subtitle">出勤管理システム</div>
+            
+            <div class="info-box">
+                <p>📅 <strong>日付:</strong> <span id="fecha-actual"></span></p>
+                <p>🕐 <strong>時間:</strong> <span id="hora-actual"></span></p>
+            </div>
+            
+            <div id="device-info" class="device-info"></div>
+        </div>
+        
+        <div class="scanner-container">
+            <div class="instruction">
+                🤳 QRコードを緑の枠内に見せてください<br>
+                <small style="color: #999;" id="camera-type-label">(カメラ準備中)</small>
+            </div>
+            
+            <div id="camera-status" class="camera-status camera-inactive">
+                🔴 カメラ準備中
+            </div>
+            
+            <button id="btn-activar-camara" class="btn-camera">
+                📷 フロントカメラ起動
+            </button>
+            
+            <button id="btn-switch-camera" class="btn-switch">
+                🔄 カメラ切替
+            </button>
+            
+            <div class="video-container" id="video-container">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+                <div class="qr-overlay">
+                    <div class="qr-corner top-left"></div>
+                    <div class="qr-corner top-right"></div>
+                    <div class="qr-corner bottom-left"></div>
+                    <div class="qr-corner bottom-right"></div>
+                    <div class="scan-line"></div>
+                </div>
+            </div>
+            
+            <div id="resultado"></div>
+            
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-escaneos">0</div>
+                    <div class="stat-label">本日のスキャン数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="ultimo-registro">--:--</div>
+                    <div class="stat-label">最後の登録</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            Sagami Yohsen JCAS WEB | © 2025
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script>
+        const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzvRoiBIJoAGLdAiTjQye_2yLf4qPCAHyG9pUp-_pnlil3TC9KYvYO_j2gO_3Yj2t-D/exec";
+        
+        let totalEscaneos = 0;
+        let video = document.getElementById('video');
+        let canvas = document.getElementById('canvas');
+        let ctx = canvas.getContext('2d');
+        let stream = null;
+        let scanning = false;
+        let lastScan = "";
+        let lastScanTime = 0;
+        let usandoFrontal = true;
+        let camarasDisponibles = [];
+        
+        function detectarDispositivo() {
+            const ua = navigator.userAgent;
+            let tipo = "PC";
+            let icono = "💻";
+            
+            if (/iPhone|iPad|iPod/i.test(ua)) {
+                tipo = "iPhone/iPad";
+                icono = "📱";
+            } else if (/Android/i.test(ua)) {
+                tipo = "Android";
+                icono = "📱";
+            } else if (/Windows/i.test(ua)) {
+                tipo = "PC Windows";
+                icono = "💻";
+            } else if (/Mac/i.test(ua)) {
+                tipo = "Mac";
+                icono = "💻";
+            }
+            
+            document.getElementById('device-info').innerHTML = `${icono} <strong>${tipo}</strong>`;
+            console.log("📱 Dispositivo:", tipo);
+        }
+        
+        function actualizarReloj() {
+            const ahora = new Date();
+            const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('fecha-actual').textContent = ahora.toLocaleDateString('ja-JP', opciones);
+            document.getElementById('hora-actual').textContent = ahora.toLocaleTimeString('ja-JP');
+        }
+        
+        actualizarReloj();
+        setInterval(actualizarReloj, 1000);
+        detectarDispositivo();
+
+        async function listarCamaras() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                camarasDisponibles = devices.filter(d => d.kind === 'videoinput');
+                console.log("📷 Cámaras:", camarasDisponibles.length);
+                camarasDisponibles.forEach((c, i) => console.log(`  ${i}: ${c.label}`));
+                
+                if (camarasDisponibles.length > 1) {
+                    document.getElementById('btn-switch-camera').classList.add('visible');
+                }
+            } catch (err) {
+                console.error("Error listando cámaras:", err);
+            }
+        }
+
+        async function iniciarCamara(frontal = true) {
+            const statusDiv = document.getElementById('camera-status');
+            const btnActivar = document.getElementById('btn-activar-camara');
+            const labelTipo = document.getElementById('camera-type-label');
+            
+            statusDiv.textContent = '⏳ カメラ起動中...';
+            statusDiv.className = 'camera-status camera-inactive';
+            btnActivar.disabled = true;
+            
+            try {
+                // Detener stream anterior
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                }
+                
+                await listarCamaras();
+                
+                // Configurar constraint para cámara
+                let constraints = {
+                    video: {
+                        facingMode: frontal ? 'user' : 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: false
+                };
+                
+                // Obtener stream
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = stream;
+                
+                await video.play();
+                
+                // Configurar canvas
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                usandoFrontal = frontal;
+                scanning = true;
+                
+                const tipoCamera = frontal ? "フロント" : "リア";
+                statusDiv.textContent = `🟢 ${tipoCamera}カメラ - スキャン中`;
+                statusDiv.className = 'camera-status camera-active';
+                labelTipo.textContent = `(${tipoCamera}カメラ - リアルタイムスキャン)`;
+                btnActivar.classList.add('hidden');
+                
+                console.log("✅ Cámara activa, iniciando escaneo...");
+                escanearContinuamente();
+                
+            } catch (err) {
+                console.error('❌ Error:', err);
+                statusDiv.textContent = '🔴 カメラエラー';
+                statusDiv.className = 'camera-status camera-inactive';
+                btnActivar.classList.remove('hidden');
+                btnActivar.disabled = false;
+                
+                let mensaje = "❌ カメラエラー<br>";
+                
+                if (err.name === 'NotAllowedError') {
+                    mensaje += "📱 カメラ許可が必要です<br><small>設定でカメラを許可してください</small>";
+                } else if (err.name === 'NotFoundError') {
+                    mensaje += "📷 カメラが見つかりません";
+                } else if (err.name === 'NotReadableError') {
+                    mensaje += "⚠️ カメラ使用中<br><small>他のアプリを閉じてください</small>";
+                } else {
+                    mensaje += `<small>${err.message}</small>`;
+                }
+                
+                mostrarResultado(mensaje, "error");
+            }
+        }
+
+        function escanearContinuamente() {
+            if (!scanning || !video.readyState === video.HAVE_ENOUGH_DATA) {
+                if (scanning) {
+                    requestAnimationFrame(escanearContinuamente);
+                }
+                return;
+            }
+            
+            try {
+                // Actualizar canvas con frame actual
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                
+                // Obtener datos de imagen
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // Escanear QR
+                const code = jsQR(imageData.data, imageData.width, imageData.height, {
+                    inversionAttempts: "dontInvert",
+                });
+                
+                if (code) {
+                    const ahora = Date.now();
+                    
+                    // Evitar duplicados (3 segundos)
+                    if (code.data !== lastScan || (ahora - lastScanTime) > 3000) {
+                        lastScan = code.data;
+                        lastScanTime = ahora;
+                        
+                        console.log("✅ QR detectado:", code.data);
+                        
+                        if (navigator.vibrate) {
+                            navigator.vibrate([200, 100, 200]);
+                        }
+                        
+                        document.getElementById('camera-status').textContent = '🟡 QR検出！処理中...';
+                        document.getElementById('camera-status').style.background = '#fff3cd';
+                        
+                        procesarQR(code.data);
+                        
+                        setTimeout(() => {
+                            if (scanning) {
+                                const tipo = usandoFrontal ? "フロント" : "リア";
+                                document.getElementById('camera-status').textContent = `🟢 ${tipo}カメラ - スキャン中`;
+                                document.getElementById('camera-status').className = 'camera-status camera-active';
+                            }
+                        }, 3000);
+                    }
+                }
+            } catch (err) {
+                console.error("Error en escaneo:", err);
+            }
+            
+            // Continuar escaneando
+            if (scanning) {
+                requestAnimationFrame(escanearContinuamente);
+            }
+        }
+
+        function detenerCamara() {
+            scanning = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+            
+            document.getElementById('camera-status').textContent = '🔴 カメラ停止';
+            document.getElementById('camera-status').className = 'camera-status camera-inactive';
+            document.getElementById('btn-activar-camara').classList.remove('hidden');
+            document.getElementById('camera-type-label').textContent = '(カメラ停止)';
+        }
+        
+        document.getElementById('btn-activar-camara').addEventListener('click', () => {
+            iniciarCamara(true);
+        });
+        
+        document.getElementById('btn-switch-camera').addEventListener('click', () => {
+            usandoFrontal = !usandoFrontal;
+            iniciarCamara(usandoFrontal);
+        });
+
+        function procesarQR(texto) {
+            console.log("Procesando:", texto);
+            try {
+                const datos = JSON.parse(texto);
+                if (datos.id && datos.nombre) {
+                    enviarRegistro(datos);
+                } else {
+                    throw new Error('Datos incompletos');
+                }
+            } catch(e) {
+                console.error('Error:', e);
+                mostrarResultado("❌ 無効なQRコード<br>QR inválido", "error");
+            }
+        }
+
+        function enviarRegistro(datos) {
+            mostrarResultado("⏳ 処理中...<br>Procesando...", "procesando");
+            
+            fetch(URL_SCRIPT, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(datos)
+            })
+            .then(() => {
+                totalEscaneos++;
+                document.getElementById('total-escaneos').textContent = totalEscaneos;
+                
+                const ahora = new Date();
+                document.getElementById('ultimo-registro').textContent = 
+                    ahora.toLocaleTimeString('ja-JP', {hour: '2-digit', minute:'2-digit'});
+                
+                mostrarResultado(
+                    `✅ 登録成功！<br><strong>${datos.nombre}</strong><br>ID: ${datos.id}`, 
+                    "exito"
+                );
+            })
+            .catch((error) => {
+                console.error('Error:', error);
+                mostrarResultado("❌ 登録エラー<br>Error al registrar", "error");
+            });
+        }
+
+        function mostrarResultado(mensaje, tipo) {
+            const div = document.getElementById('resultado');
+            div.innerHTML = mensaje;
+            div.className = 'resultado ' + tipo;
+            
+            if (tipo !== "procesando") {
+                setTimeout(() => {
+                    div.innerHTML = '';
+                    div.className = '';
+                }, 5000);
+            }
+        }
+
+        window.addEventListener('beforeunload', () => {
+            detenerCamara();
+        });
+        
+        console.log("🚀 Aplicación iniciada - Escaneo en tiempo real");
+    </script>
+</body>
+</html>
